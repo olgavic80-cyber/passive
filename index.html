@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Passive Voice — Интерактивный тренажер</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #ff1744 0%, #c62828 100%);
+    min-height: 100vh;
+    padding: 20px;
+    color: #333;
+  }
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    overflow: hidden;
+  }
+  header {
+    background: linear-gradient(135deg, #ff1744 0%, #c62828 100%);
+    color: #fff;
+    padding: 30px;
+    text-align: center;
+  }
+  header h1 { font-size: 2em; margin-bottom: 10px; }
+  header p { opacity: 0.95; font-size: 1.05em; }
+
+  /* ГЛАВНЫЙ ЭКРАН — ПЛИТКИ */
+  .tiles-screen { padding: 30px; }
+  .tiles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 20px;
+  }
+  .tile {
+    background: linear-gradient(135deg, #ff1744 0%, #c62828 100%);
+    color: #fff;
+    border-radius: 16px;
+    padding: 25px 20px;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 6px 20px rgba(255, 23, 68, 0.4);
+    position: relative;
+    overflow: hidden;
+    min-height: 140px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .tile::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -50%;
+    width: 100%;
+    height: 100%;
+    background: rgba(255,255,255,0.12);
+    border-radius: 50%;
+    transition: all 0.5s;
+  }
+  .tile:hover {
+    transform: translateY(-6px) scale(1.02);
+    box-shadow: 0 12px 30px rgba(255, 23, 68, 0.6);
+  }
+  .tile:hover::before {
+    transform: scale(2);
+  }
+  .tile-number {
+    font-size: 2.5em;
+    font-weight: 800;
+    opacity: 0.95;
+    line-height: 1;
+  }
+  .tile-emoji {
+    font-size: 1.8em;
+    position: absolute;
+    top: 15px;
+    right: 15px;
+  }
+  .tile-title {
+    font-size: 1em;
+    font-weight: 600;
+    margin-top: 10px;
+    line-height: 1.3;
+  }
+  .tile-count {
+    font-size: 0.85em;
+    opacity: 0.9;
+    margin-top: 8px;
+  }
+  .tile-progress {
+    margin-top: 10px;
+    height: 4px;
+    background: rgba(255,255,255,0.3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .tile-progress-bar {
+    height: 100%;
+    background: #fff;
+    width: 0%;
+    transition: width 0.3s;
+  }
+
+  /* ЭКРАН УПРАЖНЕНИЯ */
+  .exercise-screen {
+    display: none;
+    padding: 30px;
+  }
+  .exercise-screen.active { display: block; }
+  .ex-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid #eee;
+  }
+  .ex-emoji {
+    font-size: 2.5em;
+  }
+  .ex-info h2 {
+    color: #d32f2f;
+    font-size: 1.4em;
+    margin-bottom: 4px;
+  }
+  .ex-info .description {
+    color: #666;
+    font-style: italic;
+    font-size: 0.95em;
+  }
+  .counter {
+    text-align: center;
+    color: #d32f2f;
+    font-weight: 600;
+    font-size: 1.05em;
+    margin-bottom: 10px;
+  }
+  .progress-bar {
+    height: 8px;
+    background: #eee;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 30px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ff1744 0%, #c62828 100%);
+    transition: width 0.4s;
+    border-radius: 4px;
+  }
+  .question-card {
+    background: #fafafa;
+    border-radius: 16px;
+    padding: 30px;
+    border: 2px solid transparent;
+    transition: all 0.3s;
+    margin-bottom: 20px;
+  }
+  .question-card.correct {
+    background: #e8f5e9;
+    border-color: #4caf50;
+  }
+  .question-card.incorrect {
+    background: #ffebee;
+    border-color: #f44336;
+  }
+  .question-text {
+    font-size: 1.2em;
+    margin-bottom: 20px;
+    line-height: 1.7;
+    color: #333;
+  }
+  .answer-input {
+    width: 100%;
+    padding: 14px 18px;
+    font-size: 1.1em;
+    border: 2px solid #ddd;
+    border-radius: 10px;
+    transition: all 0.3s;
+    font-family: inherit;
+  }
+  .answer-input:focus {
+    outline: none;
+    border-color: #ff1744;
+    box-shadow: 0 0 0 3px rgba(255, 23, 68, 0.2);
+  }
+  .answer-input.correct {
+    border-color: #4caf50;
+    background: #e8f5e9;
+    color: #2e7d32;
+  }
+  .answer-input.incorrect {
+    border-color: #f44336;
+    background: #ffebee;
+    color: #c62828;
+  }
+  .feedback {
+    margin-top: 15px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 1em;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.correct {
+    background: #e8f5e9;
+    color: #2e7d32;
+    border-left: 4px solid #4caf50;
+  }
+  .feedback.incorrect {
+    background: #ffebee;
+    color: #c62828;
+    border-left: 4px solid #f44336;
+  }
+  .controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+  .btn {
+    padding: 14px 24px;
+    border: none;
+    border-radius: 10px;
+    font-size: 1em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    flex: 1;
+    min-width: 130px;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn-check { background: #d32f2f; color: #fff; }
+  .btn-check:hover:not(:disabled) { background: #b71c1c; transform: translateY(-2px); }
+  .btn-next { background: #4caf50; color: #fff; }
+  .btn-next:hover:not(:disabled) { background: #3d9141; transform: translateY(-2px); }
+  .btn-back { background: #f5f5f5; color: #333; border: 2px solid #ddd; }
+  .btn-back:hover { background: #e0e0e0; }
+
+  /* ИТОГОВЫЙ ЭКРАН */
+  .result-card {
+    background: linear-gradient(135deg, #ff1744 0%, #c62828 100%);
+    color: #fff;
+    border-radius: 16px;
+    padding: 40px 30px;
+    text-align: center;
+    margin: 20px 0;
+  }
+  .result-card h3 {
+    font-size: 1.8em;
+    margin-bottom: 15px;
+  }
+  .result-score {
+    font-size: 3em;
+    font-weight: 800;
+    margin: 20px 0;
+  }
+  .result-message {
+    font-size: 1.2em;
+    opacity: 0.95;
+  }
+
+  @media (max-width: 600px) {
+    header h1 { font-size: 1.5em; }
+    .tiles-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .tile { padding: 18px 14px; min-height: 120px; }
+    .tile-number { font-size: 2em; }
+    .tile-title { font-size: 0.9em; }
+    .exercise-screen { padding: 20px; }
+    .question-card { padding: 20px; }
+    .question-text { font-size: 1.05em; }
+    .btn { padding: 12px 16px; font-size: 0.95em; min-width: 100px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🎯 Passive Voice Trainer</h1>
+    <p>Выберите упражнение — 11 плиток для отработки всех времен и модальных глаголов</p>
+  </header>
+
+  <!-- Главный экран с плитками -->
+  <div class="tiles-screen" id="tilesScreen">
+    <div class="tiles-grid" id="tilesGrid"></div>
+  </div>
+
+  <!-- Экран упражнения -->
+  <div class="exercise-screen" id="exerciseScreen">
+    <div class="ex-header">
+      <div class="ex-emoji" id="exEmoji"></div>
+      <div class="ex-info">
+        <h2 id="exTitle"></h2>
+        <div class="description" id="exDescription"></div>
+      </div>
+    </div>
+    <div class="counter" id="counter"></div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div id="questionContainer"></div>
+    <div class="controls">
+      <button class="btn btn-back" onclick="goBack()">↩ Назад</button>
+      <button class="btn btn-check" id="checkBtn" onclick="checkCurrent()">✓ CHECK</button>
+      <button class="btn btn-next" id="nextBtn" onclick="nextQuestion()">Next →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const exercises = [
+  {
+    emoji: "📚",
+    title: "Present Simple Passive",
+    description: "am/is/are + V3 — регулярные действия в настоящем",
+    questions: [
+      { q: "My soup ___ (make) of fresh vegetables.", a: ["is made"] },
+      { q: "Newspapers and magazines ___ (sell) almost everywhere.", a: ["are sold"] },
+      { q: "Most of my sister's money ___ (spend) on fashionable clothes.", a: ["is spent"] },
+      { q: "The rooms in this hotel ___ (clean) every day.", a: ["are cleaned"] },
+      { q: "These stories ___ (write) by a famous author.", a: ["are written"] },
+      { q: "This project ___ (do) by real professionals.", a: ["is done"] },
+      { q: "English ___ (speak) in many countries.", a: ["is spoken"] },
+      { q: "These cars ___ (make) in Germany.", a: ["are made"] },
+      { q: "Flowers ___ (grow) in this garden every spring.", a: ["are grown"] },
+      { q: "The letters ___ (deliver) every morning.", a: ["are delivered"] }
+    ]
+  },
+  {
+    emoji: "🕰️",
+    title: "Past Simple Passive",
+    description: "was/were + V3 — действия в прошлом",
+    questions: [
+      { q: "America ___ (discover) in 1492 by Christopher Columbus.", a: ["was discovered"] },
+      { q: "All my documents ___ (check) carefully yesterday.", a: ["were checked"] },
+      { q: "My nephew ___ (meet) at the airport by our relatives.", a: ["was met"] },
+      { q: "The bus ___ (drive) by a fat old man.", a: ["was driven"] },
+      { q: "These books ___ (publish) in our country last year.", a: ["were published"] },
+      { q: "The burglars ___ (arrest) at the railway station.", a: ["were arrested"] },
+      { q: "This house ___ (build) in 1990.", a: ["was built"] },
+      { q: "The window ___ (break) by the boy yesterday.", a: ["was broken"] },
+      { q: "The letter ___ (write) last week.", a: ["was written"] },
+      { q: "The keys ___ (lose) two days ago.", a: ["were lost"] }
+    ]
+  },
+  {
+    emoji: "🚀",
+    title: "Future Simple Passive",
+    description: "will be + V3 — действия в будущем",
+    questions: [
+      { q: "We hope that jazz always ___ (listen) to.", a: ["will be listened"] },
+      { q: "Your parcels ___ (send) next week.", a: ["will be sent"] },
+      { q: "My article ___ (publish) soon.", a: ["will be published"] },
+      { q: "The report ___ (write) by my son.", a: ["will be written"] },
+      { q: "The pupils ___ (inform) about it tomorrow.", a: ["will be informed"] },
+      { q: "I ___ (ask) at the lesson tomorrow.", a: ["will be asked"] },
+      { q: "The bridge ___ (build) next year.", a: ["will be built"] },
+      { q: "The results ___ (announce) on Friday.", a: ["will be announced"] },
+      { q: "The work ___ (finish) by 5 o'clock.", a: ["will be finished"] },
+      { q: "New houses ___ (construct) in our town soon.", a: ["will be constructed"] }
+    ]
+  },
+  {
+    emoji: "⏳",
+    title: "Present Continuous Passive",
+    description: "am/is/are being + V3 — действие происходит сейчас",
+    questions: [
+      { q: "Don't enter the classroom. The floor ___ (clean) there now.", a: ["is being cleaned"] },
+      { q: "It's very noisy because the actual problems ___ (discuss) at the moment.", a: ["are being discussed"] },
+      { q: "Have you heard the news? The old cathedral ___ (restore) now.", a: ["is being restored"] },
+      { q: "The new buildings ___ (build) in our street now.", a: ["are being built"] },
+      { q: "I can't give you this magazine as it ___ (look) through now.", a: ["is being looked"] },
+      { q: "Turn to the left. The road ___ (repair) right now.", a: ["is being repaired"] },
+      { q: "Look! The car ___ (wash) at the moment.", a: ["is being washed"] },
+      { q: "The dinner ___ (cook) by my mother now.", a: ["is being cooked"] },
+      { q: "The documents ___ (check) by the manager at the moment.", a: ["are being checked"] },
+      { q: "New computers ___ (install) in the office now.", a: ["are being installed"] }
+    ]
+  },
+  {
+    emoji: "🎬",
+    title: "Past Continuous Passive",
+    description: "was/were being + V3 — действие в процессе в прошлом",
+    questions: [
+      { q: "When I entered the kitchen, my favourite dish ___ (cook).", a: ["was being cooked"] },
+      { q: "When we came, the articles ___ (publish).", a: ["were being published"] },
+      { q: "When I telephoned, Ann told me that the article ___ (translate).", a: ["was being translated"] },
+      { q: "The pupils ___ (examine) at 3 o'clock yesterday.", a: ["were being examined"] },
+      { q: "We couldn't visit the cathedral as it ___ (restore) that day.", a: ["was being restored"] },
+      { q: "When she came home, she saw those new hospitals ___ (build) in the city.", a: ["being built", "were being built"] },
+      { q: "The room ___ (clean) when the guests arrived.", a: ["was being cleaned"] },
+      { q: "The road ___ (repair) at 10 o'clock yesterday.", a: ["was being repaired"] },
+      { q: "The letters ___ (write) when the phone rang.", a: ["were being written"] },
+      { q: "The house ___ (paint) all day yesterday.", a: ["was being painted"] }
+    ]
+  },
+  {
+    emoji: "✨",
+    title: "Present Perfect Passive",
+    description: "have/has been + V3 — результат к настоящему моменту",
+    questions: [
+      { q: "The letter ___ (just / send) to the manager.", a: ["has just been sent"] },
+      { q: "The work ___ (already / finish) by the team.", a: ["has already been finished"] },
+      { q: "The rooms ___ (not / clean) yet.", a: ["haven't been cleaned", "have not been cleaned"] },
+      { q: "These books ___ (publish) recently.", a: ["have been published"] },
+      { q: "The decision ___ (make) by the board of directors.", a: ["has been made"] },
+      { q: "The project ___ (complete) so far.", a: ["has been completed"] },
+      { q: "All the tickets ___ (sell) out already.", a: ["have been sold"] },
+      { q: "The news ___ (announce) just a moment ago.", a: ["has been announced"] },
+      { q: "The problem ___ (solve) by the engineers.", a: ["has been solved"] },
+      { q: "The documents ___ (check) by the secretary.", a: ["have been checked"] }
+    ]
+  },
+  {
+    emoji: "🔙",
+    title: "Past Perfect Passive",
+    description: "had been + V3 — действие до другого действия в прошлом",
+    questions: [
+      { q: "The work ___ (finish) by 5 o'clock yesterday.", a: ["had been finished"] },
+      { q: "The letter ___ (send) before I called you.", a: ["had been sent"] },
+      { q: "The rooms ___ (clean) by the time the guests arrived.", a: ["had been cleaned"] },
+      { q: "The book ___ (publish) before the war started.", a: ["had been published"] },
+      { q: "The decision ___ (make) before the meeting began.", a: ["had been made"] },
+      { q: "The project ___ (complete) by that time.", a: ["had been completed"] },
+      { q: "The tickets ___ (sell) out before we arrived at the cinema.", a: ["had been sold"] },
+      { q: "The news ___ (announce) before the show started.", a: ["had been announced"] },
+      { q: "The problem ___ (solve) before the deadline.", a: ["had been solved"] },
+      { q: "The documents ___ (check) before the inspection.", a: ["had been checked"] }
+    ]
+  },
+  {
+    emoji: "🎯",
+    title: "Future Perfect Passive",
+    description: "will have been + V3 — действие к моменту в будущем",
+    questions: [
+      { q: "The work ___ (finish) by 5 o'clock tomorrow.", a: ["will have been finished"] },
+      { q: "The letter ___ (send) by tomorrow morning.", a: ["will have been sent"] },
+      { q: "The rooms ___ (clean) by the time the guests arrive.", a: ["will have been cleaned"] },
+      { q: "The book ___ (publish) by next month.", a: ["will have been published"] },
+      { q: "The decision ___ (make) by Friday.", a: ["will have been made"] },
+      { q: "The project ___ (complete) by the end of the year.", a: ["will have been completed"] },
+      { q: "The tickets ___ (sell) out by tomorrow evening.", a: ["will have been sold"] },
+      { q: "The news ___ (announce) by 8 o'clock.", a: ["will have been announced"] },
+      { q: "The problem ___ (solve) by next week.", a: ["will have been solved"] },
+      { q: "The documents ___ (check) by 6 PM.", a: ["will have been checked"] }
+    ]
+  },
+  {
+    emoji: "⚡",
+    title: "Modal Verbs + Passive",
+    description: "modal + be + V3 — модальные глаголы в пассиве",
+    questions: [
+      { q: "The test ___ (should / do) later.", a: ["should be done"] },
+      { q: "The rooms ___ (must / clean) every day.", a: ["must be cleaned"] },
+      { q: "This question ___ (ought / discuss) at the meeting.", a: ["ought to be discussed"] },
+      { q: "Such interesting books ___ (can / devour) at once.", a: ["can be devoured"] },
+      { q: "The work ___ (must / do) on time.", a: ["must be done"] },
+      { q: "The pets ___ (must / feed) every day.", a: ["must be fed"] },
+      { q: "This rule ___ (must / follow) by everyone.", a: ["must be followed"] },
+      { q: "The door ___ (should / lock) at night.", a: ["should be locked"] },
+      { q: "These exercises ___ (can / do) at home.", a: ["can be done"] },
+      { q: "The project ___ (may / finish) by Friday.", a: ["may be finished"] }
+    ]
+  },
+  {
+    emoji: "🔄",
+    title: "Active → Passive",
+    description: "Переделайте предложения из активного залога в пассивный",
+    questions: [
+      { q: "We learn English proverbs every week. → English proverbs ___ every week.", a: ["are learnt by us", "are learned by us"] },
+      { q: "They must translate the speech when the time comes. → The speech ___ when the time comes.", a: ["must be translated by them"] },
+      { q: "Somebody will bring a beautiful candlestick. → A beautiful candlestick ___ .", a: ["will be brought by somebody"] },
+      { q: "These criminals robbed banks last year. → Banks ___ last year.", a: ["were robbed by these criminals"] },
+      { q: "My father is repairing his bike in the garage. → The bike ___ in the garage.", a: ["is being repaired by my father"] },
+      { q: "You should visit your Granny. → Your Granny ___ .", a: ["should be visited by you"] },
+      { q: "She wrote a nice children's book. → A nice children's book ___ .", a: ["was written by her"] },
+      { q: "We listen to our teacher's tales every day. → Our teacher's tales ___ every day.", a: ["are listened to by us"] },
+      { q: "The workers have to transport the boxes. → The boxes ___ .", a: ["have to be transported by the workers"] },
+      { q: "I was reading a nice book when my mum came. → A nice book ___ when my mum came.", a: ["was being read by me"] }
+    ]
+  },
+  {
+    emoji: "🧩",
+    title: "Mixed Tenses",
+    description: "Определите время по маркеру и выберите правильную форму",
+    questions: [
+      { q: "The letter ___ (write) yesterday. <span style='background:#fff3cd;color:#856404;padding:2px 8px;border-radius:4px;font-size:0.85em;margin-left:5px;'>yesterday → Past Simple</span>", a: ["was written"] },
+      { q: "The rooms ___ (clean) every day. <span style='background:#fff3cd;color:#856404;padding:2px 8px;border-radius:4px;font-size:0.85em;margin-left:5px;'>every day → Present Simple</span>", a: ["are cleaned"] },
+      { q: "The bridge ___ (build) next year. <span style='background:#fff3cd;color:#856404;padding:2px 8px;border-radius:4px;font-size:0.85em;margin-left:5px;'>next year → Future Simple</span>", a: ["will be built"] },
+      { q: "Look! The car ___ (wash) now. <span style='background:#fff3cd;color:#856404;padding:2px 8px;border-radius:4px;font-size:0.85em;margin-left:5px;'>now → Present Continuous</span>", a: ["is being washed"] },
+      { q: "The dinner ___ (cook) when I came home. <span style='background:#fff3cd;color:#856404;padding:2px 8px;border-radius:4px;font-size:0.85em;margin-left:5px;'>when → Past Continuous</span>", a: ["was being cooked"] },
+      { q: "The letter ___ (just / send). <span style='background:#fff3cd;color:#856404;padding:2px 8px;border-radius:4px;font-size:0.85em;margin-left:5px;'>just → Present Perfect</span>", a: ["has just been sent"] },
+      { q: "The work ___ (finish) by 5 o'clock yesterday. <span style='background:#fff3cd;color:#856404;padding:2px 8px;border-radius:4px;font-size:0.85em;margin-left:5px;'>by + past → Past Perfect</span>", a: ["had been finished"] },
+      { q: "The project ___ (complete) by next Monday. <span style='background:#fff3cd;color:#856404;padding:2px 8px;border-radius:4px;font-size:0.85em;margin-left:5px;'>by + future → Future Perfect</span>", a: ["will have been completed"] },
+      { q: "English ___ (speak) in many countries. <span style='background:#fff3cd;color:#856404;padding:2px 8px;border-radius:4px;font-size:0.85em;margin-left:5px;'>факт → Present Simple</span>", a: ["is spoken"] },
+      { q: "The test ___ (must / take) seriously. <span style='background:#fff3cd;color:#856404;padding:2px 8px;border-radius:4px;font-size:0.85em;margin-left:5px;'>must → Modal</span>", a: ["must be taken"] }
+    ]
+  }
+];
+
+// Состояние приложения
+let currentExercise = -1;
+let currentQuestion = 0;
+let answers = exercises.map(ex => new Array(ex.questions.length).fill(''));
+let results = exercises.map(ex => new Array(ex.questions.length).fill(null));
+
+// Создание плиток
+const tilesGrid = document.getElementById('tilesGrid');
+exercises.forEach((ex, idx) => {
+  const tile = document.createElement('div');
+  tile.className = 'tile';
+  tile.innerHTML = `
+    <div class="tile-emoji">${ex.emoji}</div>
+    <div class="tile-number">${idx + 1}</div>
+    <div class="tile-title">${ex.title}</div>
+    <div class="tile-count">${ex.questions.length} предложений</div>
+    <div class="tile-progress"><div class="tile-progress-bar" id="tile-progress-${idx}"></div></div>
+  `;
+  tile.onclick = () => openExercise(idx);
+  tilesGrid.appendChild(tile);
+});
+
+function openExercise(idx) {
+  currentExercise = idx;
+  currentQuestion = 0;
+  document.getElementById('tilesScreen').style.display = 'none';
+  document.getElementById('exerciseScreen').classList.add('active');
+  const ex = exercises[idx];
+  document.getElementById('exEmoji').textContent = ex.emoji;
+  document.getElementById('exTitle').textContent = `Ex. ${idx + 1} — ${ex.title}`;
+  document.getElementById('exDescription').textContent = ex.description;
+  renderQuestion();
+}
+
+function goBack() {
+  document.getElementById('exerciseScreen').classList.remove('active');
+  document.getElementById('tilesScreen').style.display = 'block';
+  updateTilesProgress();
+  currentExercise = -1;
+}
+
+function renderQuestion() {
+  const ex = exercises[currentExercise];
+  const q = ex.questions[currentQuestion];
+  const total = ex.questions.length;
+  const container = document.getElementById('questionContainer');
+
+  document.getElementById('counter').textContent = `Предложение ${currentQuestion + 1} из ${total}`;
+  document.getElementById('progressFill').style.width = `${((currentQuestion + 1) / total) * 100}%`;
+
+  if (currentQuestion >= total) {
+    showFinalResult();
+    return;
+  }
+
+  const savedAnswer = answers[currentExercise][currentQuestion];
+  const savedResult = results[currentExercise][currentQuestion];
+
+  let cardClass = 'question-card';
+  let inputClass = 'answer-input';
+  let feedbackHtml = '';
+
+  if (savedResult === true) {
+    cardClass += ' correct';
+    inputClass += ' correct';
+    feedbackHtml = `<div class="feedback correct show">✅ Правильно! Отличная работа!</div>`;
+  } else if (savedResult === false) {
+    cardClass += ' incorrect';
+    inputClass += ' incorrect';
+    feedbackHtml = `<div class="feedback incorrect show">❌ Неправильно. Правильный ответ: <b>${q.a[0]}</b></div>`;
+  }
+
+  container.innerHTML = `
+    <div class="${cardClass}">
+      <div class="question-text">${q.q}</div>
+      <input type="text" class="${inputClass}" id="currentInput" placeholder="Введите ответ..." value="${savedAnswer}">
+      ${feedbackHtml}
+    </div>
+  `;
+
+  const input = document.getElementById('currentInput');
+  input.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      if (results[currentExercise][currentQuestion] === null) {
+        checkCurrent();
+      } else {
+        nextQuestion();
+      }
+    }
+  });
+  input.focus();
+
+  const nextBtn = document.getElementById('nextBtn');
+  if (currentQuestion === total - 1) {
+    nextBtn.textContent = '🏁 Завершить';
+  } else {
+    nextBtn.textContent = 'Next →';
+  }
+}
+
+function normalize(str) {
+  return str.trim().toLowerCase().replace(/\s+/g, ' ').replace(/\./g, '').replace(/'/g, "'");
+}
+
+function checkCurrent() {
+  const input = document.getElementById('currentInput');
+  const ex = exercises[currentExercise];
+  const q = ex.questions[currentQuestion];
+  const userAns = input.value.trim();
+
+  if (userAns === '') {
+    input.style.borderColor = '#ff9800';
+    input.placeholder = 'Введите ответ!';
+    setTimeout(() => {
+      input.style.borderColor = '#ddd';
+      input.placeholder = 'Введите ответ...';
+    }, 1500);
+    return;
+  }
+
+  const isCorrect = q.a.some(a => normalize(a) === normalize(userAns));
+  answers[currentExercise][currentQuestion] = userAns;
+  results[currentExercise][currentQuestion] = isCorrect;
+
+  renderQuestion();
+}
+
+function nextQuestion() {
+  const ex = exercises[currentExercise];
+  const total = ex.questions.length;
+
+  if (results[currentExercise][currentQuestion] === null) {
+    const input = document.getElementById('currentInput');
+    if (input && input.value.trim() !== '') {
+      checkCurrent();
+      return;
+    }
+  }
+
+  if (currentQuestion < total - 1) {
+    currentQuestion++;
+    renderQuestion();
+  } else {
+    showFinalResult();
+  }
+}
+
+function showFinalResult() {
+  const ex = exercises[currentExercise];
+  const total = ex.questions.length;
+  const correctCount = results[currentExercise].filter(r => r === true).length;
+  const percent = Math.round((correctCount / total) * 100);
+
+  let message = '';
+  let emoji = '';
+  if (percent === 100) { message = 'Превосходно! Безупречный результат!'; emoji = '🏆'; }
+  else if (percent >= 80) { message = 'Отличная работа!'; emoji = '🌟'; }
+  else if (percent >= 60) { message = 'Хороший результат, продолжайте тренироваться!'; emoji = '👍'; }
+  else if (percent >= 40) { message = 'Неплохо, но стоит повторить материал.'; emoji = '📖'; }
+  else { message = 'Нужно еще потренироваться. Не сдавайтесь!'; emoji = '💪'; }
+
+  document.getElementById('counter').textContent = `Упражнение завершено`;
+  document.getElementById('progressFill').style.width = '100%';
+  document.getElementById('questionContainer').innerHTML = `
+    <div class="result-card">
+      <div style="font-size:3em;">${emoji}</div>
+      <h3>Результат</h3>
+      <div class="result-score">${correctCount} / ${total}</div>
+      <div class="result-message">${percent}% правильных ответов<br>${message}</div>
+    </div>
+  `;
+  document.getElementById('nextBtn').textContent = '↩ К плиткам';
+  document.getElementById('nextBtn').onclick = goBack;
+  document.getElementById('checkBtn').style.display = 'none';
+}
+
+function updateTilesProgress() {
+  exercises.forEach((ex, idx) => {
+    const answered = results[idx].filter(r => r !== null).length;
+    const percent = (answered / ex.questions.length) * 100;
+    const bar = document.getElementById(`tile-progress-${idx}`);
+    if (bar) bar.style.width = percent + '%';
+  });
+  document.getElementById('nextBtn').onclick = nextQuestion;
+  document.getElementById('checkBtn').style.display = '';
+}
+</script>
+</body>
+</html>
